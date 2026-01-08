@@ -1,0 +1,32 @@
+# Python
+__pycache__/
+*.py[cod]
+*.pyo
+*.pyd
+.Python
+.venv/
+venv/
+env/
+pip-wheel-metadata/
+*.egg-info/
+dist/
+build/
+
+# Streamlit
+.streamlit/
+
+# Local DB / data
+*.sqlite3
+*.db
+data/
+
+# OS
+.DS_Store
+Thumbs.db
+
+# n8n
+n8n_data/
+
+# IDE
+.vscode/
+.idea/

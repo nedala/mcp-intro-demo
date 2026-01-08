@@ -1,0 +1,190 @@
+{
+  "name": "n8n Warranty AI Agent + MCP + Ollama qwen2.5vl 7b",
+  "nodes": [
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        -1200,
+        -160
+      ],
+      "id": "38086f5b-75db-4649-8c2d-6a191b8c6df0",
+      "name": "Manual Trigger"
+    },
+    {
+      "parameters": {
+        "values": {
+          "string": [
+            {
+              "name": "email_text",
+              "value": "Subject: Warranty claim - Monitor flickering\n\nHi Support,\n\nI bought a View 27\" monitor last summer and it started flickering and turning off randomly. Serial: MON-27A-884211. Order email: alex.customer@example.com.\n\nCan you help with a warranty claim? I need a quick replacement because I use it for work.\n\nThanks,\nAlex"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 2,
+      "position": [
+        -976,
+        -160
+      ],
+      "id": "a1846d7b-0654-461b-b957-c2a433381e46",
+      "name": "Sample Email"
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "jsCode": "// Process and format the AI Agent output\nconst input = $input.first();\nconst aiOutput = input.json;\n\n// Extract the AI agent response\nif (aiOutput && aiOutput.output) {\n  const response = aiOutput.output;\n  \n  return {\n    customer_reply: response.reply_text || 'No reply generated',\n    case_id: response.case_id || 'N/A',\n    status: response.status || 'N/A',\n    appointment: response.appointment || null,\n    replacement: response.replacement || null,\n    shipment: response.shipment || null,\n    customer_name: response.customer_name || 'Unknown',\n    serial: response.serial || 'Unknown',\n    product: response.product || 'Unknown',\n    in_warranty: response.in_warranty || false,\n    processing_details: response\n  };\n} else {\n  return {\n    error: 'No AI output found',\n    raw_input: aiOutput\n  };\n}"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -368,
+        -144
+      ],
+      "id": "37a90481-85fe-4e0b-9fb0-33d062faeb36",
+      "name": "Result Output"
+    },
+    {
+      "parameters": {
+        "model": "qwen2.5vl:7b",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatOllama",
+      "typeVersion": 1,
+      "position": [
+        -896,
+        64
+      ],
+      "id": "65554b83-153e-454f-a739-26798e823cf2",
+      "name": "Ollama Chat Model",
+      "credentials": {
+        "ollamaApi": {
+          "id": "FKjGpnCf0JOFpDT2",
+          "name": "Ollama account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [
+        -768,
+        -176
+      ],
+      "id": "36dbdea8-eff3-408a-bea2-2a6ad6e780ad",
+      "name": "AI Agent1"
+    },
+    {
+      "parameters": {},
+      "type": "@n8n/n8n-nodes-langchain.memoryBufferWindow",
+      "typeVersion": 1.3,
+      "position": [
+        -752,
+        64
+      ],
+      "id": "a156c4ba-a690-4017-b648-351f76752015",
+      "name": "Simple Memory"
+    },
+    {
+      "parameters": {
+        "endpointUrl": "http://mcp:8000/mcp",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.mcpClientTool",
+      "typeVersion": 1.2,
+      "position": [
+        -512,
+        48
+      ],
+      "id": "f65a0268-a5d5-4a50-b112-f6e67f2c6f51",
+      "name": "MCP Client"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Manual Trigger": {
+      "main": [
+        [
+          {
+            "node": "Sample Email",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Sample Email": {
+      "main": [
+        [
+          {
+            "node": "AI Agent1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Ollama Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Agent1",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Simple Memory": {
+      "ai_memory": [
+        [
+          {
+            "node": "AI Agent1",
+            "type": "ai_memory",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "MCP Client": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent1",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI Agent1": {
+      "main": [
+        [
+          {
+            "node": "Result Output",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "availableInMCP": false
+  },
+  "versionId": "e273209c-6729-4b2b-8508-358e70785b73",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "9ddf2deb1de98183d508087ee53caad951c570a7ad5e91495f705fcee232108b"
+  },
+  "id": "KRQGtYsg81AUOJaubf4FW",
+  "tags": []
+}

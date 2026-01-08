@@ -1,0 +1,17 @@
+**/__pycache__/
+**/*.pyc
+**/*.pyo
+**/*.pyd
+.git/
+.github/
+.venv/
+venv/
+env/
+dist/
+build/
+*.sqlite3
+*.db
+n8n_data/
+ollama_data/
+mcp_data/
+.DS_Store

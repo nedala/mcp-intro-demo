@@ -1,0 +1,113 @@
+services:
+  mcp:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: warranty_mcp
+    command: ["fastmcp","run","apps/mcp_server/warranty_mcp_server.py:mcp","--transport","http","--host","0.0.0.0","--port","8000"]
+    environment:
+      - WARRANTY_DEMO_DB=/data/warranty_demo.sqlite3
+    volumes:
+      - mcp_data:/data
+    ports:
+      - "8000:8000"
+
+  mcpo:
+    image: ghcr.io/open-webui/mcpo:main
+    container_name: warranty_mcpo
+    command: ["--root-path", "/api/mcpo", "--api-key", "top-secret", "--server-type", "streamable-http", "--", "http://mcp:8000/mcp"]
+    ports:
+      - "8002:8000"
+    depends_on:
+      - mcp
+
+  streamlit:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: warranty_streamlit
+    command: ["streamlit", "run", "apps/streamlit/streamlit_app.py", "--server.address=0.0.0.0", "--server.port=8501"]
+    environment:
+      - WARRANTY_DEMO_DB=/data/warranty_demo.sqlite3
+      - PYTHONPATH=/app/apps/mcp_server:/app/apps/streamlit
+    volumes:
+      - mcp_data:/data
+      - ./apps:/app/apps:delegated
+    ports:
+      - "8501:8501"
+    depends_on:
+      - mcp
+
+  ollama:
+    image: ollama/ollama:latest
+    container_name: warranty_ollama
+    ports:
+      - "11434:11434"
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: 1
+              capabilities: [gpu]
+    volumes:
+      - ollama_data:/root/.ollama
+    environment:
+      - OLLAMA_MAX_LOADED_MODELS=1
+      - OLLAMA_FLASH_ATTENTION=true
+      - OLLAMA_TEMPERATURE=0.0
+      - OLLAMA_HOST=0.0.0.0
+    healthcheck:
+      test: ["CMD", "ollama", "list"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+
+  fastapi-server:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: fastapi-server
+    command: ["uvicorn", "simple_add_fastapi:app", "--host", "0.0.0.0", "--port", "8001"]
+    ports:
+      - "8001:8001"
+    environment:
+      - PYTHONPATH=/app/apps/evolution
+    volumes:
+      - ./apps:/app/apps:delegated
+
+  n8n:
+    image: n8nio/n8n:latest
+    container_name: warranty_n8n
+    ports:
+      - "5678:5678"
+    environment:
+      - N8N_DIAGNOSTICS_ENABLED=false
+      - N8N_PERSONALIZATION_ENABLED=false
+      - N8N_LOG_LEVEL=info
+      - GENERIC_TIMEZONE=America/Chicago
+      - TZ=America/Chicago
+    volumes:
+      - n8n_data:/home/node/.n8n
+      - ./n8n/workflows:/import/workflows:ro
+    depends_on:
+      - mcp
+      - ollama
+
+  chatgpt:
+    image: ghcr.io/open-webui/open-webui:main
+    container_name: open-webui
+    volumes:
+      - open-webui:/app/backend/data
+      - ./docs:/app/backend/data/docs/
+    ports:
+      - "${OPEN_WEBUI_PORT-34000}:8080"
+    environment:
+      - OLLAMA_BASE_URL=http://ollama:11434/
+      - WEBUI_SECRET_KEY=
+
+volumes:
+  mcp_data:
+  n8n_data:
+  ollama_data:
+  open-webui:

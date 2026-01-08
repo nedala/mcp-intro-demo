@@ -1,0 +1,5 @@
+fastmcp<3
+streamlit
+llama-index-core
+llama-index-llms-ollama
+fastapi
